@@ -1,0 +1,29 @@
+// common/service/local.service.ts
+import { resolve } from "node:path";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { IFile } from "../types/file.type";
+
+export class LocalService {
+  async uploadAsset({ file, folder = "public" }: { file: IFile; folder?: string }): Promise<string> {
+    await mkdir(resolve(`./assets/${folder}`), { recursive: true });
+    const filePath = `assets/${folder}/${randomUUID()}${path.extname(file.originalname)}`;
+    await writeFile(resolve(`./${filePath}`), file.buffer);
+    return filePath;
+  }
+
+  async uploadAssets({ files, folder = "public" }: { files: IFile[]; folder?: string }): Promise<string[]> {
+    return Promise.all(files.map((file) => this.uploadAsset({ file, folder })));
+  }
+
+  async deleteAsset(filePath: string): Promise<void> {
+    await unlink(resolve(`./${filePath}`)).catch(() => {});
+  }
+  async deleteAssets(filePaths: string[] = []): Promise<void> {
+    if (!filePaths.length) return;
+    await Promise.all(filePaths.map((filePath) => unlink(resolve(`./${filePath}`)).catch(() => {})));
+  }
+}
+
+export const localService = new LocalService();
